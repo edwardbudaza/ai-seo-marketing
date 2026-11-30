@@ -1,41 +1,215 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
-/.pnp
+# ============================================================
+# DEPENDENCIES & PACKAGE MANAGERS
+# ============================================================
+
+node_modules/
+.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.pnpm-store/
+.npm/
+.npmrc.local
 
-# testing
-/coverage
+# ============================================================
+# NEXT.JS
+# ============================================================
 
-# next.js
-/.next/
-/out/
+.next/
+out/
+next-env.d.ts
 
-# production
-/build
+# ============================================================
+# CLOUDFLARE WORKERS & WRANGLER
+# ============================================================
 
-# misc
-.DS_Store
+# Wrangler local configuration and state
+.wrangler/
+.dev.vars
+.dev.vars.*
+.dev.vars.local
+
+# Local Cloudflare development data
+.wrangler-state/
+.wrangler-data/
+
+# Cloudflare generated environment types
+cloudflare-env.d.ts
+worker-configuration.d.ts
+worker-configuration.*.d.ts
+
+# Cloudflare deployment artifacts
+.wrangler-output/
+.wrangler-deploy/
+.cloudflare/
+
+# ============================================================
+# OPENNEXT
+# ============================================================
+
+.open-next/
+.open-next-cache/
+.open-next-*
+
+# ============================================================
+# VINEXT
+# ============================================================
+
+.vinext/
+.vinext-cache/
+.vinext-*
+
+# ============================================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ============================================================
+
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Private keys and certificates
 *.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
 
-# debug
+# Credentials and tokens
+credentials.json
+service-account.json
+service-account-*.json
+secrets.json
+secrets.*
+*.secret
+*.secrets
+
+# Cloudflare credentials
+.cloudflare-api-token
+.cloudflare-auth-token
+.cloudflare-credentials
+wrangler.local.toml
+
+# ============================================================
+# BUILD & PRODUCTION OUTPUT
+# ============================================================
+
+/build/
+/dist/
+/out/
+/coverage/
+/tmp/
+/temp/
+
+# ============================================================
+# TESTING & COVERAGE
+# ============================================================
+
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+cypress/videos/
+cypress/screenshots/
+
+# ============================================================
+# TYPESCRIPT & BUILD CACHE
+# ============================================================
+
+*.tsbuildinfo
+*.log.tsbuildinfo
+.turbo/
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+
+# ============================================================
+# DEBUG & LOG FILES
+# ============================================================
+
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# ============================================================
+# IDE & EDITOR
+# ============================================================
 
-# vercel
-.vercel
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ============================================================
+# OPERATING SYSTEM
+# ============================================================
+
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+
+# ============================================================
+# DEPLOYMENT & HOSTING
+# ============================================================
+
+.vercel/
+.netlify/
+.serverless/
+.firebase/
+.amplify/
+
+# ============================================================
+# DATABASE & LOCAL STORAGE
+# ============================================================
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.dump
+*.bak
+
+# ============================================================
+# GENERATED FILES
+# ============================================================
+
+*.generated.*
+*.min.js.map
+*.map
+
+# ============================================================
+# MISCELLANEOUS
+# ============================================================
+
+*.orig
+*.rej
+*.bak
+*.old
+*.temp
+*.lockb
