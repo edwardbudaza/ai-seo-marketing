@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --env=dev",
+    "deploy:dev": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env=dev",
+    "deploy:prod": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env=prod",
+    "upload:dev": "opennextjs-cloudflare build && opennextjs-cloudflare upload --env=dev"
   },
   "dependencies": {
     "next": "16.5.1",
@@ -14,13 +20,16 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5",
+    "wrangler": "^4.172.1"
   }
 }
