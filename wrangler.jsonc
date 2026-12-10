@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Top level = shared settings. With named envs, each env's Worker is named
+  // "<name>-<env>": ai-seo-marketing-dev and ai-seo-marketing-prod.
+  "name": "ai-seo-marketing",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+
+  "env": {
+    "dev": {
+      "workers_dev": true,
+      "preview_urls": true,
+      "vars": { "APP_ENV": "dev" },
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "ai-seo-marketing-cache-dev",
+        },
+      ],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "ai-seo-marketing-dev",
+        },
+      ],
+    },
+    "prod": {
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "APP_ENV": "prod" },
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "ai-seo-marketing-cache-prod",
+        },
+      ],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "ai-seo-marketing-prod",
+        },
+      ],
+    },
+  },
+}
