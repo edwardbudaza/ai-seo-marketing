@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Required for Cloudflare Workers. Without it the built Worker fails with
+  // "Wasm code generation disallowed by embedder".
+  runtime  = "workerd"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---- Better Auth core tables ----
+
+model User {
+  id            String         @id
+  name          String
+  email         String
+  emailVerified Boolean        @default(false)
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  reports       Report[]
+  usageEvents   UsageEvent[]
+  subscriptions Subscription[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---- Application tables ----
+
+enum ReportType {
+  KEYWORD
+  VISIBILITY
+}
+
+enum ReportStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum UsageKind {
+  KEYWORD_REPORT
+  VISIBILITY_REPORT
+}
+
+// One table for both products. Inputs live in `input` (validated with zod in
+// the app), not in a column per field per product.
+model Report {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          ReportType
+  status        ReportStatus @default(PENDING)
+  input         Json
+  result        Json?
+  resultVersion Int          @default(1)
+  progress      Int          @default(0)
+  step          String?
+  jobRef        String?
+  error         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  completedAt   DateTime?
+  usageEvent    UsageEvent?
+
+  @@index([userId, createdAt])
+  @@index([userId, type, status])
+  @@index([jobRef])
+  @@map("report")
+}
+
+// Plan limits are counted from this table, instead of from Report rows.
+model UsageEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      UsageKind
+  reportId  String?   @unique
+  report    Report?   @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, kind, createdAt])
+  @@map("usage_event")
+}
+
+// Kept in sync by Polar webhooks (feature/08), so the dashboard never calls Polar on page load.
+model Subscription {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  polarSubscriptionId String    @unique
+  plan                String
+  status              String
+  currentPeriodEnd    DateTime?
+  cancelAtPeriodEnd   Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("subscription")
+}
