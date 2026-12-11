@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".open-next/**",
     ".wrangler/**",
+    "src/generated/**",
+    // Additional ignores:
+    ".dev.vars",
   ]),
 ]);
 
