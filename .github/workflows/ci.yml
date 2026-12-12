@@ -64,3 +64,26 @@ jobs:
           [ -z "$URL" ] && { echo "No preview URL found in upload output"; exit 1; }
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           gh pr comment ${{ github.event.number }} --body "Preview (dev bindings and dev database): $URL"
+
+  e2e:
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: dev
+    # Non-blocking while the suite is young: failures show up but don't stop merges.
+    # Remove this line once the test has been stable for a while, then make "e2e" a required check.
+    continue-on-error: true
+    env:
+      TESTSPRITE_API_KEY: ${{ secrets.TESTSPRITE_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @testsprite/testsprite-cli
+      - run: testsprite auth status
+      - name: Run the TestSprite suite against the PR preview
+        run: >
+          testsprite ci run
+          --project "${{ vars.TESTSPRITE_PROJECT_ID }}"
+          --env default
+          --target-url "${{ needs.preview.outputs.url }}"
