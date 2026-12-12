@@ -47,3 +47,7 @@ next-env.d.ts
 
 # prisma
 /src/generated/prisma
+
+# TestSprite failure artifacts
+.testsprite/
+.testsprite/
