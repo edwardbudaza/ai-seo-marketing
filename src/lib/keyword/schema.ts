@@ -1,0 +1,127 @@
+import { z } from "zod";
+
+import { MARKET_CODES } from "@/lib/countries";
+
+export const LANGUAGES = {
+  en: "English",
+  af: "Afrikaans",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  pt: "Portuguese",
+  it: "Italian",
+  nl: "Dutch",
+} as const;
+
+export type LanguageCode = keyof typeof LANGUAGES;
+const LANGUAGE_CODES = Object.keys(LANGUAGES) as [LanguageCode, ...LanguageCode[]];
+
+// ---- Input: what the user asks for ----
+
+export const keywordInputSchema = z.object({
+  keyword: z
+    .string()
+    .trim()
+    .min(2, "Enter at least 2 characters.")
+    .max(120, "Keep it under 120 characters."),
+  language: z.enum(LANGUAGE_CODES, { error: "Pick a language." }),
+  country: z.preprocess(
+    (value) => (typeof value === "string" ? value.toUpperCase() : value),
+    z.enum(MARKET_CODES, { error: "Pick a country from the list." }),
+  ),
+});
+
+export type KeywordInput = z.infer<typeof keywordInputSchema>;
+
+// ---- Result: what the job produces (stored as JSON, resultVersion = 1) ----
+
+export const DOMAIN_KINDS = [
+  "editorial",
+  "community",
+  "commerce",
+  "reference",
+  "brand",
+  "other",
+] as const;
+export type DomainKind = (typeof DOMAIN_KINDS)[number];
+
+export const IMPACT_LEVELS = ["high", "medium", "low"] as const;
+export type Impact = (typeof IMPACT_LEVELS)[number];
+
+export const keywordReportSchema = z.object({
+  score: z.number().int().min(0).max(100),
+  summary: z.string(),
+  stats: z.object({
+    sources: z.number().int().nonnegative(),
+    domains: z.number().int().nonnegative(),
+    competitors: z.number().int().nonnegative(),
+    prompts: z.number().int().nonnegative(),
+  }),
+  domains: z.array(
+    z.object({
+      domain: z.string(),
+      kind: z.enum(DOMAIN_KINDS),
+      mentions: z.number().int().nonnegative(),
+      share: z.number().min(0).max(1),
+    }),
+  ),
+  competitors: z.array(
+    z.object({
+      name: z.string(),
+      domain: z.string(),
+      mentions: z.number().int().nonnegative(),
+      share: z.number().min(0).max(1),
+    }),
+  ),
+  opportunities: z.array(
+    z.object({ title: z.string(), detail: z.string(), impact: z.enum(IMPACT_LEVELS) }),
+  ),
+  prompts: z.array(
+    z.object({ text: z.string(), why: z.string(), impact: z.enum(IMPACT_LEVELS) }),
+  ),
+  topics: z.array(
+    z.object({
+      keyword: z.string(),
+      cluster: z.string(),
+      relevance: z.number().int().min(0).max(100),
+    }),
+  ),
+});
+
+export type KeywordReport = z.infer<typeof keywordReportSchema>;
+
+/** Reads a stored result. Returns null for unknown versions or malformed data. */
+export function parseKeywordReport(version: number, raw: unknown): KeywordReport | null {
+  if (version !== 1) return null;
+  const parsed = keywordReportSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+// ---- Derived values: computed when displayed, never stored ----
+
+export function scoreBand(score: number) {
+  if (score < 40) return "Limited opportunity";
+  if (score < 65) return "Promising opportunity";
+  if (score < 85) return "Strong opportunity";
+  return "Excellent opportunity";
+}
+
+export const KIND_LABELS: Record<DomainKind, string> = {
+  editorial: "Editorial",
+  community: "Community",
+  commerce: "Reviews & commerce",
+  reference: "Reference",
+  brand: "Brand",
+  other: "Other",
+};
+
+export function summarizeKinds(domains: KeywordReport["domains"]) {
+  const total = domains.reduce((sum, item) => sum + item.mentions, 0) || 1;
+  const byKind = new Map<DomainKind, number>();
+  for (const item of domains) {
+    byKind.set(item.kind, (byKind.get(item.kind) ?? 0) + item.mentions);
+  }
+  return [...byKind.entries()]
+    .map(([kind, mentions]) => ({ kind, mentions, share: mentions / total }))
+    .sort((a, b) => b.mentions - a.mentions);
+}
