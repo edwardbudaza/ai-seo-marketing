@@ -87,3 +87,24 @@ jobs:
           --project "${{ vars.TESTSPRITE_PROJECT_ID }}"
           --env default
           --target-url "${{ needs.preview.outputs.url }}"
+
+  cleanup:
+    needs: e2e
+    if: ${{ always() && needs.e2e.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dev
+    # A failed cleanup is a hygiene alert, not a merge gate: the nightly sweep retries it.
+    continue-on-error: true
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ALLOW_TEST_DATA_CLEANUP: non-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Delete test users older than 30 minutes
+        run: node scripts/cleanup-test-data.mjs --older-than-minutes 30 --apply

@@ -1,0 +1,43 @@
+name: Cleanup test data
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # daily, 04:17 in South Africa
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Actually delete (otherwise a dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-test-data
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The dev environment's secrets only: production credentials are unreachable from this job.
+    environment: dev
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ALLOW_TEST_DATA_CLEANUP: non-production
+      APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Delete expired test users
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            node scripts/cleanup-test-data.mjs --older-than-minutes 60 --apply
+          else
+            node scripts/cleanup-test-data.mjs --older-than-minutes 60
+          fi
