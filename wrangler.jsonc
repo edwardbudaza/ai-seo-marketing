@@ -13,6 +13,7 @@
       "preview_urls": true,
       "vars": {
         "APP_ENV": "dev",
+        "KEYWORD_ENGINE": "demo",
         "AUTH_ALLOWED_HOSTS": "*.edward-budaza.workers.dev",
       },
       "r2_buckets": [
@@ -33,6 +34,7 @@
       "preview_urls": false,
       "vars": {
         "APP_ENV": "prod",
+        "KEYWORD_ENGINE": "demo",
         "AUTH_ALLOWED_HOSTS": "ai-seo-marketing-prod.edward-budaza.workers.dev",
       },
       "r2_buckets": [

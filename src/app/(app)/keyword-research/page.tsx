@@ -1,5 +1,6 @@
 import { RecentReports } from "@/components/keyword/recent-reports";
 import { SearchForm } from "@/components/keyword/search-form";
+import { getCountryGroups } from "@/lib/engines/markets";
 import { getRecentKeywordReports } from "@/lib/keyword/reports";
 import { requireUser } from "@/lib/session";
 
@@ -22,7 +23,7 @@ export default async function KeywordResearchPage({
           See which sources AI search cites for a keyword, who it names, and what to write next.
         </p>
       </header>
-      <SearchForm defaults={defaults} />
+      <SearchForm countries={getCountryGroups()} defaults={defaults} />
       <RecentReports reports={recent} />
     </main>
   );

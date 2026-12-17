@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { MARKET_CODES } from "@/lib/countries";
+import { isSupportedMarket } from "@/lib/engines/markets";
 
 export const LANGUAGES = {
   en: "English",
@@ -27,7 +28,9 @@ export const keywordInputSchema = z.object({
   language: z.enum(LANGUAGE_CODES, { error: "Pick a language." }),
   country: z.preprocess(
     (value) => (typeof value === "string" ? value.toUpperCase() : value),
-    z.enum(MARKET_CODES, { error: "Pick a country from the list." }),
+    z
+      .enum(MARKET_CODES, { error: "Pick a country from the list." })
+      .refine((code) => isSupportedMarket(code), "That country isn't supported yet."),
   ),
 });
 

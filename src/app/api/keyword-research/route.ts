@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import { startKeywordJob } from "@/lib/keyword/engine";
+import { getEngineMode } from "@/lib/keyword/engine-mode";
 import { keywordInputSchema } from "@/lib/keyword/schema";
 import { STALE_AFTER_MS } from "@/lib/report-status";
 import { getSession } from "@/lib/session";
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
       input: parsed.data as Prisma.InputJsonObject,
       progress: 5,
       step: "Queued",
-      jobRef: "demo",
+      jobRef: getEngineMode(),
     },
     select: { id: true },
   });
