@@ -1,3 +1,4 @@
+/** Markets we could offer. Which of these are actually selectable depends on the engines (see engines/markets.ts). */
 export const MARKET_CODES = [
   "ZA", "US", "GB", "AU", "CA", "IE", "NZ", "IN", "SG", "AE", "SA", "EG", "NG", "KE", "GH",
   "TZ", "UG", "ZW", "ZM", "BW", "NA", "MU", "DE", "FR", "ES", "IT", "NL", "BE", "CH", "AT",
@@ -7,7 +8,9 @@ export const MARKET_CODES = [
 
 export type MarketCode = (typeof MARKET_CODES)[number];
 
-const POPULAR: MarketCode[] = ["ZA", "US", "GB", "AU", "CA", "IN", "NG", "KE", "DE", "FR"];
+export const POPULAR_MARKETS: readonly MarketCode[] = [
+  "ZA", "US", "GB", "AU", "CA", "IN", "NG", "KE", "DE", "FR",
+];
 
 const names = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -22,12 +25,8 @@ export function flagEmoji(code: string) {
   );
 }
 
-function toOption(code: MarketCode) {
+export type CountryOption = { code: MarketCode; name: string; flag: string };
+
+export function toCountryOption(code: MarketCode): CountryOption {
   return { code, name: countryName(code), flag: flagEmoji(code) };
 }
-
-export const POPULAR_COUNTRIES = POPULAR.map(toOption);
-
-export const OTHER_COUNTRIES = MARKET_CODES.filter((code) => !POPULAR.includes(code))
-  .map(toOption)
-  .sort((a, b) => a.name.localeCompare(b.name));

@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { OTHER_COUNTRIES, POPULAR_COUNTRIES } from "@/lib/countries";
+import type { CountryGroups } from "@/lib/engines/markets";
 import { LANGUAGES, keywordInputSchema } from "@/lib/keyword/schema";
 
 type FieldName = "keyword" | "language" | "country";
@@ -21,8 +21,10 @@ const STARTERS = [
 ];
 
 export function SearchForm({
+  countries,
   defaults,
 }: {
+  countries: CountryGroups;
   defaults?: { keyword?: string; language?: string; country?: string };
 }) {
   const router = useRouter();
@@ -135,14 +137,14 @@ export function SearchForm({
               aria-invalid={!!errors.country}
             >
               <optgroup label="Popular">
-                {POPULAR_COUNTRIES.map((country) => (
+                {countries.popular.map((country) => (
                   <option key={country.code} value={country.code}>
                     {country.flag} {country.name}
                   </option>
                 ))}
               </optgroup>
               <optgroup label="All countries">
-                {OTHER_COUNTRIES.map((country) => (
+                {countries.other.map((country) => (
                   <option key={country.code} value={country.code}>
                     {country.flag} {country.name}
                   </option>

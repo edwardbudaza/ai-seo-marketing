@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // Additional ignores:
     ".dev.vars",
+    "scripts/**",
   ]),
 ]);
 

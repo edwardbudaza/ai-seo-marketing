@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 
 import { buildDemoKeywordReport } from "./demo-report";
+import { getEngineMode } from "./engine-mode";
 import type { KeywordInput } from "./schema";
 
 const STEPS = [
@@ -53,11 +54,32 @@ async function runDemoJob(reportId: string, input: KeywordInput) {
  *
  * waitUntil keeps the Worker alive after the response is sent, so the job can finish.
  */
+// Placeholder for the live engine (feature/10). It fails the report clearly instead of faking data.
+async function runUnavailableJob(reportId: string) {
+  const db = getDb();
+  await db.report
+    .update({
+      where: { id: reportId },
+      data: {
+        status: "FAILED",
+        step: "Stopped",
+        error: "The live research engine isn't connected yet.",
+      },
+    })
+    .catch((error: unknown) => console.error("Could not fail report", { reportId, error }));
+}
+
 export function startKeywordJob(reportId: string, input: KeywordInput) {
+  const job =
+    getEngineMode() === "brightdata"
+      ? runUnavailableJob(reportId)
+      : runDemoJob(reportId, input);
+
   try {
-    getCloudflareContext().ctx.waitUntil(runDemoJob(reportId, input));
+    getCloudflareContext().ctx.waitUntil(job);
   } catch {
-    // Not inside a Cloudflare request context (for example, a plain Node process)
-    void runDemoJob(reportId, input);
+    // Not inside a Cloudflare request context (for example, a plain Node process).
+    // The job is already running; there is nothing left to hand over.
+    void job;
   }
 }

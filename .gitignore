@@ -51,3 +51,6 @@ next-env.d.ts
 # TestSprite failure artifacts
 .testsprite/
 .testsprite/
+
+# Trouble shooting
+preview.log

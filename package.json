@@ -16,7 +16,8 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -41,7 +42,7 @@
     "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
@@ -49,6 +50,8 @@
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
   }
 }
