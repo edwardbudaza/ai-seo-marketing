@@ -2,6 +2,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { getDb } from "@/lib/db";
+import { ENGINE_IDS } from "@/lib/engines/ids";
+import { getWorkflowBinding } from "@/workflows/client";
 
 import { buildDemoKeywordReport } from "./demo-report";
 import { getEngineMode } from "./engine-mode";
@@ -54,25 +56,37 @@ async function runDemoJob(reportId: string, input: KeywordInput) {
  *
  * waitUntil keeps the Worker alive after the response is sent, so the job can finish.
  */
-// Placeholder for the live engine (feature/10). It fails the report clearly instead of faking data.
-async function runUnavailableJob(reportId: string) {
+// brightdata mode: hand the report to its workflow, which does the rest.
+async function startWorkflow(reportId: string) {
   const db = getDb();
-  await db.report
-    .update({
-      where: { id: reportId },
-      data: {
-        status: "FAILED",
-        step: "Stopped",
-        error: "The live research engine isn't connected yet.",
-      },
-    })
-    .catch((error: unknown) => console.error("Could not fail report", { reportId, error }));
+  const fail = (message: string) =>
+    db.report
+      .update({
+        where: { id: reportId },
+        data: { status: "FAILED", step: "Stopped", error: message },
+      })
+      .catch((error: unknown) => console.error("Could not fail report", { reportId, error }));
+
+  const workflow = getWorkflowBinding();
+  if (!workflow) {
+    await fail("The research workflow isn't configured for this environment.");
+    return;
+  }
+
+  try {
+    // The report ID is the instance ID, so starting the same report twice can't run it twice.
+    await workflow.create({ id: reportId, params: { reportId, engines: [...ENGINE_IDS] } });
+  } catch (error) {
+    if (String(error).includes("instance.already_exists")) return;
+    console.error("Could not start the workflow", { reportId, error });
+    await fail("We couldn't start the research job.");
+  }
 }
 
 export function startKeywordJob(reportId: string, input: KeywordInput) {
   const job =
     getEngineMode() === "brightdata"
-      ? runUnavailableJob(reportId)
+      ? startWorkflow(reportId)
       : runDemoJob(reportId, input);
 
   try {

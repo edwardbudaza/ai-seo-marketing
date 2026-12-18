@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +23,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
@@ -32,12 +38,17 @@
     ".open-next/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
+    ".cloudflare",
     ".open-next",
     ".wrangler",
-    ".cloudflare",
-    "out",
     "build",
-    "dist"
+    "dist",
+    "node_modules",
+    "out",
+    "src/test",
+    "src/workflows/env.ts",
+    "src/workflows/keyword-report.test.ts",
+    "src/workflows/keyword-report.ts",
+    "worker.ts"
   ]
 }
