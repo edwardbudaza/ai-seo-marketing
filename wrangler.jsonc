@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ai-seo-marketing",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
@@ -11,6 +11,9 @@
     "dev": {
       "workers_dev": true,
       "preview_urls": true,
+      "workflows": [
+        { "name": "keyword-report-dev", "binding": "KEYWORD_WORKFLOW", "class_name": "KeywordReportWorkflow" }
+      ],
       "vars": {
         "APP_ENV": "dev",
         "KEYWORD_ENGINE": "demo",
@@ -32,6 +35,9 @@
     "prod": {
       "workers_dev": true,
       "preview_urls": false,
+      "workflows": [
+        { "name": "keyword-report-prod", "binding": "KEYWORD_WORKFLOW", "class_name": "KeywordReportWorkflow" }
+      ],
       "vars": {
         "APP_ENV": "prod",
         "KEYWORD_ENGINE": "demo",

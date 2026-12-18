@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"],
+    "allowJs": false,
+    "incremental": false,
+    "noEmit": true
+  },
+  "include": ["worker.ts", "src/workflows/**/*.ts"],
+  "exclude": ["node_modules", ".open-next", "src/workflows/**/*.test.ts"]
+}

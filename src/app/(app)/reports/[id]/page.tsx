@@ -63,7 +63,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{keyword}</h1>
-          {report.jobRef === "demo" && <Badge variant="outline">Demo data</Badge>}
+          {report.jobRef?.startsWith("demo") && <Badge variant="outline">Demo data</Badge>}
         </div>
         <p className="text-sm text-muted-foreground">
           {flagEmoji(country)} {countryName(country)} · {LANGUAGES[language]} ·{" "}
