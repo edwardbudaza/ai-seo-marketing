@@ -4,25 +4,38 @@
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true },
-
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "observability": {
+    "enabled": true,
+  },
   "env": {
     "dev": {
       "workers_dev": true,
       "preview_urls": true,
       "workflows": [
-        { "name": "keyword-report-dev", "binding": "KEYWORD_WORKFLOW", "class_name": "KeywordReportWorkflow" }
+        {
+          "name": "keyword-report-dev",
+          "binding": "KEYWORD_WORKFLOW",
+          "class_name": "KeywordReportWorkflow",
+        },
       ],
       "vars": {
         "APP_ENV": "dev",
         "KEYWORD_ENGINE": "demo",
         "AUTH_ALLOWED_HOSTS": "*.edward-budaza.workers.dev",
+        "PUBLIC_BASE_URL": "https://ai-seo-marketing-dev.edward-budaza.workers.dev",
       },
       "r2_buckets": [
         {
           "binding": "NEXT_INC_CACHE_R2_BUCKET",
           "bucket_name": "ai-seo-marketing-cache-dev",
+        },
+        {
+          "binding": "EVIDENCE_BUCKET",
+          "bucket_name": "ai-seo-marketing-evidence-dev",
         },
       ],
       "services": [
@@ -36,17 +49,26 @@
       "workers_dev": true,
       "preview_urls": false,
       "workflows": [
-        { "name": "keyword-report-prod", "binding": "KEYWORD_WORKFLOW", "class_name": "KeywordReportWorkflow" }
+        {
+          "name": "keyword-report-prod",
+          "binding": "KEYWORD_WORKFLOW",
+          "class_name": "KeywordReportWorkflow",
+        },
       ],
       "vars": {
         "APP_ENV": "prod",
         "KEYWORD_ENGINE": "demo",
         "AUTH_ALLOWED_HOSTS": "ai-seo-marketing-prod.edward-budaza.workers.dev",
+        "PUBLIC_BASE_URL": "https://ai-seo-marketing-prod.edward-budaza.workers.dev",
       },
       "r2_buckets": [
         {
           "binding": "NEXT_INC_CACHE_R2_BUCKET",
           "bucket_name": "ai-seo-marketing-cache-prod",
+        },
+        {
+          "binding": "EVIDENCE_BUCKET",
+          "bucket_name": "ai-seo-marketing-evidence-prod",
         },
       ],
       "services": [

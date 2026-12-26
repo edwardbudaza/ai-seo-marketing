@@ -15,6 +15,7 @@ import {
   type DomainKind,
   type Impact,
   type KeywordReport,
+  type ParsedKeywordReport,
 } from "@/lib/keyword/schema";
 
 const KIND_COLORS: Record<DomainKind, string> = {
@@ -79,7 +80,7 @@ function ShareBar({ share }: { share: number }) {
   );
 }
 
-function Summary({ report }: { report: KeywordReport }) {
+function Summary({ report }: { report: ParsedKeywordReport }) {
   const stats = [
     ["Sources analysed", report.stats.sources],
     ["Unique domains", report.stats.domains],
@@ -96,6 +97,13 @@ function Summary({ report }: { report: KeywordReport }) {
         </div>
         <div className="space-y-4">
           <p className="text-sm leading-relaxed">{report.summary}</p>
+          {report.coverage && report.coverage.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Based on {report.coverage.filter((item) => item.status === "ok").map((item) => item.label).join(" and ")}.
+              {report.coverage.some((item) => item.status !== "ok") &&
+                " Some engines didn't return results, so this report is partial."}
+            </p>
+          )}
           <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {stats.map(([label, value]) => (
               <div key={label} className="rounded-lg bg-muted p-3">
@@ -110,7 +118,7 @@ function Summary({ report }: { report: KeywordReport }) {
   );
 }
 
-function Landscape({ report }: { report: KeywordReport }) {
+function Landscape({ report }: { report: ParsedKeywordReport }) {
   const mix = summarizeKinds(report.domains);
 
   return (
@@ -203,7 +211,7 @@ function Landscape({ report }: { report: KeywordReport }) {
   );
 }
 
-function Opportunities({ report }: { report: KeywordReport }) {
+function Opportunities({ report }: { report: ParsedKeywordReport }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
@@ -253,7 +261,7 @@ function Opportunities({ report }: { report: KeywordReport }) {
   );
 }
 
-function Topics({ report }: { report: KeywordReport }) {
+function Topics({ report }: { report: ParsedKeywordReport }) {
   const clusters = new Map<string, KeywordReport["topics"]>();
   for (const topic of report.topics) {
     clusters.set(topic.cluster, [...(clusters.get(topic.cluster) ?? []), topic]);
@@ -289,7 +297,7 @@ function Topics({ report }: { report: KeywordReport }) {
   );
 }
 
-export function KeywordReportView({ report }: { report: KeywordReport }) {
+export function KeywordReportView({ report }: { report: ParsedKeywordReport }) {
   return (
     <div className="space-y-6">
       <Summary report={report} />
