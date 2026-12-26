@@ -93,11 +93,39 @@ export const keywordReportSchema = z.object({
 
 export type KeywordReport = z.infer<typeof keywordReportSchema>;
 
+// Version 2 adds which engines contributed, so a partial report says so.
+export const ENGINE_STATUSES = ["ok", "timed_out", "failed"] as const;
+
+export const coverageSchema = z.object({
+  engine: z.string(),
+  label: z.string(),
+  status: z.enum(ENGINE_STATUSES),
+  prompts: z.number().int().nonnegative(),
+  citations: z.number().int().nonnegative(),
+});
+
+export type Coverage = z.infer<typeof coverageSchema>;
+
+export const keywordReportV2Schema = keywordReportSchema.extend({
+  coverage: z.array(coverageSchema),
+});
+
+export type KeywordReportV2 = z.infer<typeof keywordReportV2Schema>;
+
+/** What the UI renders: every version, with coverage present from version 2. */
+export type ParsedKeywordReport = KeywordReport & { coverage?: Coverage[] };
+
 /** Reads a stored result. Returns null for unknown versions or malformed data. */
-export function parseKeywordReport(version: number, raw: unknown): KeywordReport | null {
-  if (version !== 1) return null;
-  const parsed = keywordReportSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
+export function parseKeywordReport(version: number, raw: unknown): ParsedKeywordReport | null {
+  if (version === 1) {
+    const parsed = keywordReportSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  }
+  if (version === 2) {
+    const parsed = keywordReportV2Schema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  }
+  return null;
 }
 
 // ---- Derived values: computed when displayed, never stored ----

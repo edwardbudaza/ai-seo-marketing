@@ -11,13 +11,16 @@ import { POST } from "./route";
 const SECRET = "test-secret";
 const url = (query = "report=rep_1&engine=chatgpt") => `https://app.test/api/webhooks/brightdata?${query}`;
 
-function request(options: { query?: string; auth?: string | null; body?: unknown } = {}) {
+function request(
+  options: { query?: string; auth?: string | null; snapshot?: string | null; body?: BodyInit } = {},
+) {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (options.auth !== null) headers.authorization = options.auth ?? `Bearer ${SECRET}`;
+  if (options.snapshot !== null) headers["dca-collection-id"] = options.snapshot ?? "sd_123";
   return new Request(url(options.query), {
     method: "POST",
     headers,
-    body: JSON.stringify(options.body ?? { snapshot_id: "sd_123" }),
+    body: options.body ?? JSON.stringify([{ prompt: "p" }]),
   });
 }
 
@@ -30,11 +33,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("POST /api/webhooks/brightdata", () => {
-  it("forwards a valid notification to the waiting workflow instance", async () => {
+  it("forwards a valid delivery, taking the snapshot id from the dca-collection-id header", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(get).toHaveBeenCalledWith("rep_1");
     expect(sendEvent).toHaveBeenCalledWith({ type: "vendor-done-chatgpt", payload: { snapshotId: "sd_123" } });
+  });
+
+  it("doesn't need to understand the body, which is the scraped data and can be huge or not JSON", async () => {
+    const big = "x".repeat(2_000_000);
+    expect((await POST(request({ body: big }))).status).toBe(200);
+    expect((await POST(request({ body: "not json at all" }))).status).toBe(200);
   });
 
   it("rejects a missing or wrong secret before touching the workflow", async () => {
@@ -49,10 +58,10 @@ describe("POST /api/webhooks/brightdata", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("rejects unknown engines and malformed bodies", async () => {
+  it("rejects unknown engines, a missing report and a missing snapshot header", async () => {
     expect((await POST(request({ query: "report=rep_1&engine=perplexity" }))).status).toBe(400);
     expect((await POST(request({ query: "engine=chatgpt" }))).status).toBe(400);
-    expect((await POST(request({ body: { nothing: true } }))).status).toBe(400);
+    expect((await POST(request({ snapshot: null }))).status).toBe(400);
   });
 
   it("acknowledges an unknown report so the sender stops retrying", async () => {

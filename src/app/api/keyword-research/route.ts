@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import { startKeywordJob } from "@/lib/keyword/engine";
 import { getEngineMode } from "@/lib/keyword/engine-mode";
+import { checkDailyCaps, readCaps } from "@/lib/usage";
 import { keywordInputSchema } from "@/lib/keyword/schema";
 import { STALE_AFTER_MS } from "@/lib/report-status";
 import { getSession } from "@/lib/session";
@@ -45,6 +46,24 @@ export async function POST(request: Request) {
     );
   }
 
+  // Real reports cost real money, so they are limited per user and overall. Demo reports are free.
+  const mode = getEngineMode();
+  if (mode === "brightdata") {
+    const verdict = await checkDailyCaps(db, session.user.id, readCaps());
+    if (verdict === "global_cap") {
+      return Response.json(
+        { message: "Research is paused for today. Please try again tomorrow." },
+        { status: 429 },
+      );
+    }
+    if (verdict === "user_cap") {
+      return Response.json(
+        { message: "You've reached today's report limit. Try again tomorrow." },
+        { status: 429 },
+      );
+    }
+  }
+
   const report = await db.report.create({
     data: {
       userId: session.user.id,
@@ -52,7 +71,11 @@ export async function POST(request: Request) {
       input: parsed.data as Prisma.InputJsonObject,
       progress: 5,
       step: "Queued",
-      jobRef: getEngineMode(),
+      jobRef: mode,
+      // Written in the same operation as the report, so a paid report always has its usage record.
+      ...(mode === "brightdata"
+        ? { usageEvent: { create: { userId: session.user.id, kind: "KEYWORD_REPORT" as const } } }
+        : {}),
     },
     select: { id: true },
   });
