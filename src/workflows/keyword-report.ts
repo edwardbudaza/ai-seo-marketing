@@ -11,6 +11,7 @@ import type { NormalizedAnswer } from "@/lib/engines/types";
 import { keywordInputSchema, type Coverage, type KeywordInput } from "@/lib/keyword/schema";
 
 import type { WorkflowEnv } from "./env";
+import { isCancellation } from "./errors";
 import { vendorEventType, type KeywordWorkflowParams, type VendorEventPayload } from "./params";
 
 // Database writes are cheap and safe to repeat, so they retry a few times.
@@ -132,14 +133,20 @@ export class KeywordReportWorkflow extends WorkflowEntrypoint<WorkflowEnv, Keywo
       await mark("analysing", { progress: 85, step: "Analysing sources" });
 
       // 4. Keep the compact evidence, then analyse it.
-      await step.do("save evidence", DB_STEP, async () => {
-        await this.env.EVIDENCE_BUCKET.put(
-          `reports/${reportId}/evidence.json`,
-          JSON.stringify({ input, prompts, coverage, answers }),
-          { httpMetadata: { contentType: "application/json" } },
-        );
-        return { ok: true as const };
-      });
+      try {
+        await step.do("save evidence", DB_STEP, async () => {
+          await this.env.EVIDENCE_BUCKET.put(
+            `reports/${reportId}/evidence.json`,
+            JSON.stringify({ input, prompts, coverage, answers }),
+            { httpMetadata: { contentType: "application/json" } },
+          );
+          return { ok: true as const };
+        });
+      } catch (error) {
+        if (isCancellation(error)) throw error;
+        // The scrape is already paid for and the report is the product, so a failed save must not fail it.
+        console.error("Could not save evidence", { reportId, error: String(error) });
+      }
 
       const report = analyzeAnswers({ answers, prompts, input, coverage });
       const okCount = coverage.filter((item) => item.status === "ok").length;
@@ -155,6 +162,9 @@ export class KeywordReportWorkflow extends WorkflowEntrypoint<WorkflowEnv, Keywo
 
       return { outcome: "completed" as const, coverage };
     } catch (error) {
+      // The engine is putting the workflow to sleep, not failing it: leave the report alone and let it replay.
+      if (isCancellation(error)) throw error;
+
       // The report must never stay "running" because a step threw.
       await mark("mark failed: unexpected error", {
         status: "FAILED",
@@ -194,6 +204,7 @@ export class KeywordReportWorkflow extends WorkflowEntrypoint<WorkflowEnv, Keywo
       });
       return { engine, snapshotId };
     } catch (error) {
+      if (isCancellation(error)) throw error;
       console.error("Could not start engine", { engine, error: String(error) });
       return { engine, snapshotId: null };
     }
@@ -208,7 +219,10 @@ export class KeywordReportWorkflow extends WorkflowEntrypoint<WorkflowEnv, Keywo
           type: vendorEventType(engine),
           timeout: VENDOR_WAIT,
         });
-      } catch {
+      } catch (error) {
+        // A cancellation is the engine putting us to sleep, not a timeout: let it propagate.
+        if (isCancellation(error)) throw error;
+
         // No notification in time. The webhook may have been lost, so ask Bright Data directly.
         const progress = await step.do(`check ${engine} progress`, DB_STEP, async () => {
           const result = await getProgress(this.env.BRIGHTDATA_API_KEY, snapshotId);
@@ -230,6 +244,7 @@ export class KeywordReportWorkflow extends WorkflowEntrypoint<WorkflowEnv, Keywo
       });
       return { engine, status: "ok", answers };
     } catch (error) {
+      if (isCancellation(error)) throw error;
       console.error("Engine failed", { engine, snapshotId, error: String(error) });
       return { engine, status: "failed", answers: [] };
     }
