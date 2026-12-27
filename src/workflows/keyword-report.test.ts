@@ -64,18 +64,23 @@ const env = {
 };
 
 /** A stand-in for the Workflows step API: runs callbacks directly and answers or times out each wait. */
-function fakeStep(waits: Record<string, "answer" | "timeout">) {
+function fakeStep(
+  waits: Record<string, "answer" | "timeout" | "cancel">,
+  failures: Record<string, Error> = {},
+) {
   const names: string[] = [];
   const step = {
     do: async (name: string, a: unknown, b?: unknown) => {
       names.push(name);
+      if (failures[name]) throw failures[name];
       const callback = (typeof a === "function" ? a : b) as () => Promise<unknown>;
       return callback();
     },
     waitForEvent: async (name: string) => {
       names.push(name);
       const engine = name.replace("wait for ", "");
-      if (waits[engine] === "timeout") throw new Error("The event wait timed out");
+      if (waits[engine] === "timeout") throw new Error("WorkflowTimeoutError: Execution timed out after 720000ms");
+      if (waits[engine] === "cancel") throw new Error("RPC stub used after being disposed.");
       return { payload: { snapshotId: `sd_${engine}` }, timestamp: new Date(), type: engine };
     },
   } as unknown as WorkflowStep;
@@ -241,5 +246,57 @@ describe("KeywordReportWorkflow: when things go wrong", () => {
     const { step, names } = fakeStep({ chatgpt: "answer", google_aimode: "answer" });
     await run(step);
     expect(names).toEqual(expect.arrayContaining(["start chatgpt", "start google_aimode", "wait for chatgpt", "wait for google_aimode", "download chatgpt", "download google_aimode", "save evidence"]));
+  });
+});
+
+describe("KeywordReportWorkflow: when the engine puts the workflow to sleep", () => {
+  const disposed = () => new Error("RPC stub used after being disposed.");
+
+  it("lets a cancelled wait propagate, without marking anything failed or checking progress", async () => {
+    // The engine cancels the invocation while it waits for the vendor; the pending waits reject.
+    await expect(run(fakeStep({ chatgpt: "cancel", google_aimode: "cancel" }).step)).rejects.toThrow("disposed");
+
+    expect(statuses()).toEqual(["RUNNING"]); // nothing was written as failed or completed
+    expect(getProgress).not.toHaveBeenCalled();
+    expect(puts).toHaveLength(0);
+  });
+
+  it("does not treat a cancelled wait as a timeout even when the other engine answered", async () => {
+    await expect(run(fakeStep({ chatgpt: "answer", google_aimode: "cancel" }).step)).rejects.toThrow("disposed");
+    expect(statuses()).toEqual(["RUNNING"]);
+    expect(getProgress).not.toHaveBeenCalled();
+  });
+
+  it("lets cancellation propagate from the other steps too", async () => {
+    for (const stepName of ["start chatgpt", "download chatgpt", "save evidence", "analysing"]) {
+      updates.length = 0;
+      puts.length = 0;
+      await expect(
+        run(fakeStep({ chatgpt: "answer", google_aimode: "answer" }, { [stepName]: disposed() }).step),
+      ).rejects.toThrow("disposed");
+      expect(statuses()).not.toContain("FAILED");
+      expect(statuses()).not.toContain("COMPLETED");
+    }
+  });
+
+  it("still treats a genuine timeout as a timeout", async () => {
+    await run(fakeStep({ chatgpt: "answer", google_aimode: "timeout" }).step);
+    expect(getProgress).toHaveBeenCalledWith("BD_KEY", "sd_google_aimode");
+    expect(statuses()).toEqual(["RUNNING", "COMPLETED"]);
+  });
+});
+
+describe("KeywordReportWorkflow: evidence is not the product", () => {
+  it("still completes the report when saving the evidence fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const outcome = await run(
+      fakeStep({ chatgpt: "answer", google_aimode: "answer" }, { "save evidence": new Error("R2 is unavailable") }).step,
+    );
+
+    expect(outcome).toMatchObject({ outcome: "completed" });
+    expect(statuses()).toEqual(["RUNNING", "COMPLETED"]);
+    expect(last()).toMatchObject({ progress: 100, resultVersion: 2 });
+    expect(logged).toHaveBeenCalledWith("Could not save evidence", expect.objectContaining({ reportId: "rep_1" }));
+    logged.mockRestore();
   });
 });
